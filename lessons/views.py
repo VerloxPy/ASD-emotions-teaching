@@ -35,7 +35,7 @@ EXERCISE_TEMPLATES = {
 
 SUPPORTED_TYPES = list(EXERCISE_TEMPLATES)
 
-MASTERY_LABELS = ["ще не пробували", "починаємо", "виходить", "добре знаємо"]
+MASTERY_LABELS = ["Ще не пробували.", "починаємо.", "виходить.", "добре знаємо."]
 WEEKDAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"]
 
 
