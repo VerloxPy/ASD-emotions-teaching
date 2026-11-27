@@ -23,6 +23,8 @@ DATA_HELP = """
 
 Новела:
 {"build": "novels/radist/index.html"}
+Покажи емоцію (target: happy, sad, angry, fearful, surprised або neutral):
+{"target": "happy", "explanation": "Куточки рота підняті вгору."}
 
 Виразне читання: Data можна лишити порожнім, речення додаються нижче.
 </pre></details>

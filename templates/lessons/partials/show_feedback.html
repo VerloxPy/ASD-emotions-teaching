@@ -1,0 +1,13 @@
+{% if skipped %}
+  <div class="fb fb-try">
+    <p class="fb-title">Нічого страшного, пропустимо.</p>
+    <p>До цієї вправи можна повернутися пізніше.</p>
+    {% include "lessons/partials/_next.html" %}
+  </div>
+{% else %}
+  <div class="fb fb-ok">
+    <p class="fb-title">Чудово! Саме так виглядає {{ emotion_name }}.</p>
+    {% if explanation %}<p>{{ explanation }}</p>{% endif %}
+    {% include "lessons/partials/_next.html" %}
+  </div>
+{% endif %}

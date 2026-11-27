@@ -13,6 +13,24 @@ def _int(value):
     return isinstance(value, int) and not isinstance(value, bool)
 
 
+SHOW_EMOTIONS = {
+    "happy": {"emoji": "😀", "name": "радість"},
+    "sad": {"emoji": "😢", "name": "сум"},
+    "angry": {"emoji": "😠", "name": "злість"},
+    "fearful": {"emoji": "😨", "name": "страх"},
+    "surprised": {"emoji": "😮", "name": "здивування"},
+    "neutral": {"emoji": "😐", "name": "спокій"},
+    "disgusted": {"emoji": "🤢", "name": "відраза"},
+}
+
+SHOW_TARGETS = ("happy", "sad", "angry", "fearful", "surprised", "neutral")
+
+
+def _show_errors(data):
+    if data.get("target") not in SHOW_TARGETS:
+        return ["«target» має бути одним із: " + ", ".join(SHOW_TARGETS) + "."]
+    return []
+
 def _choice_errors(data, needs_situation):
     errors = []
     if needs_situation and not _text(data.get("situation")):
@@ -96,4 +114,6 @@ def validate_exercise_data(exercise_type, data):
         return _scale_errors(data)
     if exercise_type == "novel":
         return [] if _text(data.get("build")) else ["«build» має бути шляхом до index.html новели."]
+    if exercise_type == "show":
+        return _show_errors(data)
     return []

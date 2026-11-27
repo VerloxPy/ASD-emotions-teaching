@@ -87,6 +87,9 @@ class Mistakes(unittest.TestCase):
         self.assertEqual(check("scale", {**base, "correct": [5]}), [])
 
     def test_novel_and_reading(self):
+        self.assertTrue(check("show", {}))
+        self.assertTrue(check("show", {"target": "shame"}))
+        self.assertEqual(check("show", {"target": "happy"}), [])
         self.assertTrue(check("novel", {}))
         self.assertEqual(check("novel", {"build": "novels/radist/index.html"}), [])
         self.assertEqual(check("read_aloud", {}), [])

@@ -18,5 +18,5 @@ urlpatterns = [
     path("exercise/<int:id>/match-result/", views.match_result, name="match_result"),
     path("exercise/<int:id>/novel-result/", views.novel_result, name="novel_result"),
     path("exercise/<int:id>/reading-result/", views.reading_result, name="reading_result"),
-    path('exercise/<int:pk>/show-result/', views.show_result, name='show_result'),
+    path("exercise/<int:id>/show-result/", views.show_result, name="show_result"),
 ]

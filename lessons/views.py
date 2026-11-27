@@ -176,7 +176,6 @@ def level_list(request):
         )
     ))
 
-    # Підсумок спроб дитини по кожній вправі для розкривних відомостей.
     summary = {}
     rows = Attempt.objects.filter(child=request.child).order_by("created_at")
     for exercise_id, is_correct, created_at in rows.values_list(
@@ -245,7 +244,7 @@ def stats(request):
     })
 
 
-# ---------- вправи ----------
+# ----------------------------------------------- вправи ----------
 
 @login_required
 @child_required
@@ -314,7 +313,7 @@ def novel_result(request, id):
     )
 
     plan = lesson_plan.get(request, request.child)
-    if fits:  # крок вважається пройденим, коли знайдено доречну реакцію
+    if fits:
         plan = lesson_plan.mark_done(request, request.child, exercise.id)
 
     response = render(request, "lessons/partials/novel_feedback.html", {
@@ -328,7 +327,7 @@ def novel_result(request, id):
 @child_required
 @require_POST
 def reading_result(request, id):
-    """Підсумок вправи на виразне читання. Записів голосу ми не отримуємо й не зберігаємо."""
+
     exercise = get_object_or_404(Exercise, id=id, type=Exercise.Type.READ_ALOUD)
     try:
         payload = json.loads(request.body)
@@ -350,7 +349,7 @@ def reading_result(request, id):
     total = exercise.lines.count()
     lines_done = min(lines_done, total)
 
-    # Оцінки «правильно/неправильно» тут немає: спроба фіксує лише участь.
+
     Attempt.objects.create(
         child=request.child, exercise=exercise,
         answer={"lines_done": lines_done, "replays": replays, "recorded": recorded},
@@ -378,7 +377,7 @@ def _choice_index(request, size):
 @child_required
 @require_POST
 def phrase_answer(request, id):
-    """«Як би ти це сказав?»: дитина обирає фразу, у кожної фрази власний м'який коментар."""
+
     exercise = get_object_or_404(Exercise, id=id, type=Exercise.Type.PHRASE)
     options = exercise.data.get("options", [])
     index = _choice_index(request, len(options))
@@ -391,7 +390,7 @@ def phrase_answer(request, id):
         child=request.child, exercise=exercise, answer={"chosen": index}, is_correct=fits,
     )
     plan = lesson_plan.get(request, request.child)
-    if fits:  # крок пройдено, коли знайдено доречну фразу
+    if fits:
         plan = lesson_plan.mark_done(request, request.child, exercise.id)
 
     response = render(request, "lessons/partials/phrase_feedback.html", {
