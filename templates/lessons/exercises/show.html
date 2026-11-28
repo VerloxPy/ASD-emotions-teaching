@@ -1,143 +1,169 @@
-{% extends 'base.html' %}
+{% extends "base.html" %}
 {% load static %}
-
+{% block title %}Покажи емоцію{% endblock %}
+{% block topbar %}{% include "partials/_lessonbar.html" %}{% endblock %}
 {% block content %}
-<div class="exercise-container text-center p-4">
-    <h2>Покажи емоцію: <span id="target-emotion" class="text-primary">{{ exercise.prompt }}</span></h2>
-    
-    <!-- Зона відео та канвасу -->
-    <div class="video-wrap position-relative d-inline-block mt-3" style="width: 640px; height: 480px;">
-        <video id="webcam" autoplay muted playsinline width="640" height="480" style="border-radius: 12px;"></video>
-        <canvas id="overlay" width="640" height="480" class="position-absolute top-0 start-0"></canvas>
-    </div>
+<section class="sheet" id="show">
+  <h1 class="question">{{ exercise.prompt }}</h1>
 
-    <!-- Індикатор прогресу -->
-    <div class="mt-3">
-        <button id="start-btn" class="btn btn-success btn-lg">Увімкнути камеру</button>
-        <div id="status-text" class="h4 mt-2 text-muted">Натисни кнопку, щоб почати</div>
-        
-        <div class="progress mt-3" style="height: 25px; max-width: 400px; margin: 0 auto;">
-            <div id="progress-bar" class="progress-bar bg-success" role="progressbar" style="width: 0%;">0%</div>
-        </div>
-    </div>
-</div>
+  <div class="show-target">
+    {% if exercise.image %}
+      <img class="show-image" src="{{ exercise.image.url }}" alt="Приклад емоції">
+    {% endif %}
+    <p class="show-emoji" aria-hidden="true">{{ target_emoji }}</p>
+  </div>
 
-<!-- Підключаємо face-api.js з CDN -->
-<script defer src="https://cdnjs.cloudflare.com/ajax/libs/face-api.js/0.22.2/face-api.min.js"></script>
+  <div class="show-cam" id="cam-wrap" hidden>
+    <video id="webcam" autoplay muted playsinline></video>
+  </div>
 
+  <div class="show-mirror" id="mirror" hidden>
+    <p class="show-emoji" id="mirror-emoji" aria-hidden="true">🙂</p>
+    <p class="help" id="mirror-label" aria-live="polite">Твій смайлик</p>
+    <span class="show-track" aria-hidden="true"><span class="show-bar" id="bar"></span></span>
+  </div>
+
+  <p class="lead" id="status">Натисни кнопку, і камера покаже, яку емоцію ти зображаєш. Відео нікуди не надсилається.</p>
+
+  <div class="turn-actions">
+    <button class="btn btn-big" type="button" id="btn-start">Увімкнути камеру</button>
+    <button class="btn btn-quiet" type="button" id="btn-skip">Пропустити</button>
+  </div>
+
+  <div id="feedback" class="feedback" aria-live="polite"></div>
+</section>
+
+{{ show_map|json_script:"show-map" }}
+<script src="{% static 'js/face-api.min.js' %}"></script>
 <script>
-document.addEventListener("DOMContentLoaded", async () => {
-    const video = document.getElementById('webcam');
-    const canvas = document.getElementById('overlay');
-    const startBtn = document.getElementById('start-btn');
-    const statusText = document.getElementById('status-text');
-    const progressBar = document.getElementById('progress-bar');
+(function () {
+  var MAP = JSON.parse(document.getElementById("show-map").textContent);
+  var KEYS = Object.keys(MAP);
+  var TARGET = "{{ target_key }}";
+  var HOLD_MS = 1200;
+  var THRESHOLD = 0.55;
+  var TICK_MS = 150;
+  var MODELS = "{% static 'models' %}";
 
-    // Бажана емоція з бекенду (наприклад, 'happy', 'sad', 'angry' тощо)
-    const targetEmotion = "{{ exercise.data.target_emotion|default:'happy' }}";
-    
-    let holdingTime = 0;
-    const requiredTime = 1800; // 1.8 секунди утримання емоції
-    let isFinished = false;
+  var video = document.getElementById("webcam");
+  var camWrap = document.getElementById("cam-wrap");
+  var mirror = document.getElementById("mirror");
+  var mirrorEmoji = document.getElementById("mirror-emoji");
+  var mirrorLabel = document.getElementById("mirror-label");
+  var bar = document.getElementById("bar");
+  var statusEl = document.getElementById("status");
+  var startBtn = document.getElementById("btn-start");
+  var skipBtn = document.getElementById("btn-skip");
+  var feedback = document.getElementById("feedback");
 
-    startBtn.addEventListener('click', async () => {
-        startBtn.style.display = 'none';
-        statusText.innerText = "Завантаження моделей ШІ...";
+  var stream = null, running = false, held = 0, lastTs = 0, recent = [];
 
-        try {
-            // Завантажуємо моделі з локальної папки static/models або CDN
-            const MODEL_URL = '{% static "models" %}';
-            await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
-            await faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL);
-            await faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL);
+  function say(text) { statusEl.textContent = text; }
 
-            statusText.innerText = "Вмикаємо камеру...";
-            const stream = await navigator.mediaDevices.getUserMedia({ video: {} });
-            video.srcObject = stream;
+  function stopCamera() {
+    running = false;
+    if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
+    video.srcObject = null;
+  }
 
-            video.addEventListener('play', () => {
-                statusText.innerText = "Знайди емоцію і тримай її!";
-                detectLoop();
-            });
+  async function send(skipped) {
+    stopCamera();
+    startBtn.hidden = true; skipBtn.hidden = true;
+    try {
+      var response = await fetch("{% url 'lessons:show_result' exercise.id %}", {
+        method: "POST",
+        headers: {"Content-Type": "application/json", "X-CSRFToken": "{{ csrf_token }}"},
+        body: JSON.stringify({ skipped: skipped }),
+      });
+      if (!response.ok) throw new Error("server");
+      feedback.innerHTML = await response.text();
+      window.markStepDone(parseInt(response.headers.get("X-Step-Index"), 10));
+    } catch (error) {
+      console.error(error);
+      feedback.textContent = "Не вдалося зберегти результат. Оновіть сторінку й спробуйте ще раз.";
+    }
+  }
 
-        } catch (err) {
-            console.error(err);
-            statusText.innerText = "Помилка доступу до камери або моделей!";
-            startBtn.style.display = 'block';
-        }
+  function smooth(expressions) {
+    var frame = {};
+    KEYS.forEach(function (k) { frame[k] = expressions[k] || 0; });
+    recent.push(frame);
+    if (recent.length > 4) recent.shift();
+    var avg = {};
+    KEYS.forEach(function (k) {
+      avg[k] = recent.reduce(function (s, f) { return s + f[k]; }, 0) / recent.length;
     });
+    return avg;
+  }
 
-    async function detectLoop() {
-        if (isFinished) return;
+  async function tick() {
+    if (!running) return;
+    var now = performance.now();
+    var dt = lastTs ? now - lastTs : TICK_MS;
+    lastTs = now;
 
-        const displaySize = { width: video.width, height: video.height };
-        faceapi.matchDimensions(canvas, displaySize);
+    var result = null;
+    try {
+      result = await faceapi
+        .detectSingleFace(video, new faceapi.SsdMobilenetv1Options({ minConfidence: 0.5 }))
+        .withFaceExpressions();
+    } catch (error) { console.error(error); }
+    if (!running) return;
 
-        setInterval(async () => {
-            if (isFinished) return;
-
-            const detections = await faceapi.detectSingleFace(
-                video, 
-                new faceapi.TinyFaceDetectorOptions()
-            ).withFaceLandmarks().withFaceExpressions();
-
-            const ctx = canvas.getContext('2d');
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-            if (detections) {
-                // Малюємо сітку (landmarks) на обличчі
-                const resizedDetections = faceapi.resizeResults(detections, displaySize);
-                faceapi.draw.drawFaceLandmarks(canvas, resizedDetections);
-
-                const expressions = detections.expressions;
-                // Знаходимо найімовірнішу емоцію
-                const dominantEmotion = Object.keys(expressions).reduce((a, b) => 
-                    expressions[a] > expressions[b] ? a : b
-                );
-
-                // Перевіряємо, чи збігається з цільовою і ймовірність > 0.6
-                if (dominantEmotion === targetEmotion && expressions[targetEmotion] > 0.6) {
-                    holdingTime += 100;
-                    let progress = Math.min(100, (holdingTime / requiredTime) * 100);
-                    progressBar.style.width = progress + '%';
-                    progressBar.innerText = Math.round(progress) + '%';
-                    statusText.innerText = "Чудово! Тримай...";
-
-                    if (holdingTime >= requiredTime) {
-                        isFinished = true;
-                        statusText.innerText = "Вправу виконано успішно! 🎉";
-                        sendResult(true);
-                    }
-                } else {
-                    // Трохи зменшуємо прогрес, якщо дитина змінила міміку
-                    holdingTime = Math.max(0, holdingTime - 50);
-                    let progress = (holdingTime / requiredTime) * 100;
-                    progressBar.style.width = progress + '%';
-                    progressBar.innerText = Math.round(progress) + '%';
-                    statusText.innerText = `Спробуй показати: ${targetEmotion}`;
-                }
-            } else {
-                statusText.innerText = "Обличчя не знайдено в кадрі";
-            }
-        }, 100);
+    if (!result) {
+      recent = [];
+      mirrorEmoji.textContent = "🙂";
+      mirrorLabel.textContent = "Обличчя не видно. Стань трохи ближче до камери.";
+      held = Math.max(0, held - dt);
+    } else {
+      var avg = smooth(result.expressions);
+      var top = KEYS.reduce(function (a, b) { return avg[a] >= avg[b] ? a : b; });
+      mirrorEmoji.textContent = MAP[top].emoji;
+      mirrorLabel.textContent = "Схоже на: " + MAP[top].name;
+      if (top === TARGET && avg[top] >= THRESHOLD) {
+        held += dt;
+        say("Так, тримай!");
+      } else {
+        held = Math.max(0, held - dt * 0.5);
+        say("Спробуй показати ще виразніше.");
+      }
     }
+    bar.style.width = Math.min(100, Math.round(100 * held / HOLD_MS)) + "%";
 
-    function sendResult(isCorrect) {
-        fetch("{% url 'lessons:show_result' exercise.id %}", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "X-CSRFToken": "{{ csrf_token }}"
-            },
-            body: JSON.stringify({ is_correct: isCorrect })
-        }).then(response => {
-            if (response.ok) {
-                setTimeout(() => {
-                    window.location.reload(); // або перехід на наступну вправу
-                }, 1500);
-            }
-        });
+    if (held >= HOLD_MS) { say("Чудово!"); send(false); return; }
+    setTimeout(tick, TICK_MS);
+  }
+
+  startBtn.addEventListener("click", async function () {
+    if (typeof faceapi === "undefined") {
+      say("Не вдалося завантажити розпізнавання. Можна пропустити вправу.");
+      return;
     }
-});
+    startBtn.disabled = true;
+    say("Завантажуємо модель…");
+    try {
+      await faceapi.nets.ssdMobilenetv1.loadFromUri(MODELS);
+      await faceapi.nets.faceExpressionNet.loadFromUri(MODELS);
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+      video.srcObject = stream;
+      await video.play();
+    } catch (error) {
+      console.error(error);
+      stopCamera();
+      startBtn.disabled = false;
+      say("Камеру не вдалося увімкнути. Можна дозволити доступ у браузері або пропустити вправу.");
+      return;
+    }
+    camWrap.hidden = false;
+    mirror.hidden = false;
+    startBtn.hidden = true;
+    say("Покажи емоцію на обличчі й потримай трохи.");
+    running = true; held = 0; lastTs = 0; recent = [];
+    tick();
+  });
+
+  skipBtn.addEventListener("click", function () { send(true); });
+  window.addEventListener("pagehide", stopCamera);
+})();
 </script>
 {% endblock %}

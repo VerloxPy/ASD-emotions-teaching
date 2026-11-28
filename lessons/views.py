@@ -18,6 +18,7 @@ from .models import Emotion, Exercise, Level, ReadingLine
 from .selection import (
     AttemptInfo, ExerciseInfo, emotion_mastery, pick_exercises, weak_exercises,
 )
+from .validators import SHOW_EMOTIONS
 
 SESSION_SIZE = 5  # скільки вправ у одному занятті
 
@@ -261,6 +262,11 @@ def exercise_detail(request, id):
     if exercise.type == Exercise.Type.READ_ALOUD:
         context["lines"] = list(exercise.lines.select_related("emotion"))
         context["show_text"] = request.child.can_read
+    if exercise.type == Exercise.Type.SHOW_EMOTION:
+        target = exercise.data.get("target", "happy")
+        context["target_key"] = target
+        context["target_emoji"] = SHOW_EMOTIONS.get(target, {}).get("emoji", "🙂")
+        context["show_map"] = SHOW_EMOTIONS
     return render(request, template, context)
 
 
@@ -465,20 +471,31 @@ def match_result(request, id):
     })
     return _with_step_header(response, plan, exercise.id)
 
-
+@login_required
+@child_required
 @require_POST
-def show_result(request, pk):
-    exercise = get_object_or_404(Exercise, pk=pk)
+def show_result(request, id):
+    """«Покажи емоцію»: розпізнавання відбувається в браузері, відео на сервер не йде."""
+    exercise = get_object_or_404(Exercise, id=id, type=Exercise.Type.SHOW_EMOTION)
     try:
-        data = json.loads(request.body)
-        is_correct = data.get('is_correct', False)
+        payload = json.loads(request.body)
+    except json.JSONDecodeError:
+        return HttpResponseBadRequest("Некоректні дані")
+    if not isinstance(payload, dict):
+        return HttpResponseBadRequest("Некоректні дані")
 
-        Attempt.objects.create(
-            exercise=exercise,
-            user=request.user,
-            is_correct=is_correct,
-            data=data
-        )
-        return JsonResponse({"status": "ok"})
-    except Exception as e:
-        return JsonResponse({"status": "error", "message": str(e)}, status=400)
+    skipped = payload.get("skipped") is True
+    Attempt.objects.create(
+        child=request.child, exercise=exercise,
+        answer={"skipped": skipped}, is_correct=not skipped,
+    )
+    plan = lesson_plan.mark_done(request, request.child, exercise.id)
+
+    target = exercise.data.get("target", "happy")
+    response = render(request, "lessons/partials/show_feedback.html", {
+        "skipped": skipped,
+        "emotion_name": SHOW_EMOTIONS.get(target, {}).get("name", ""),
+        "explanation": exercise.data.get("explanation", ""),
+        **_next_context(plan, exercise),
+    })
+    return _with_step_header(response, plan, exercise.id)
