@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   <script src="https://unpkg.com/htmx.org@2.0.4"></script>
 </head>
-<body class="{% if reduce_motion %}reduce-motion{% endif %}">
+<body class="{% if reduce_motion %}reduce-motion{% endif %}" data-sound="{% if sound_on %}1{% endif %}">
   <a class="skip" href="#main">Перейти до змісту</a>
   {% block topbar %}{% include "partials/_topbar.html" %}{% endblock %}
   <main id="main" class="page">
@@ -24,24 +24,52 @@
     {% endif %}
     {% block content %}{% endblock %}
   </main>
-  <script>
-    // Висувне меню: <dialog> сам обробляє Esc і фокус.
-    (function () {
-      var menu = document.getElementById("menu");
-      if (!menu) return;
+    <script>
+  (function () {
+    function animationsOn() {
+      return !document.body.classList.contains("reduce-motion") &&
+             !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    }
+
+    // ---------- Меню: виїжджає зліва направо, ховається назад ----------
+    var menu = document.getElementById("menu");
+    if (menu) {
+      var closeMenu = function () {
+        if (!menu.open) return;
+        if (!animationsOn()) { menu.close(); return; }
+        var finished = false;
+        var finish = function () {
+          if (finished) return;
+          finished = true;
+          menu.classList.remove("is-closing");
+          menu.close();
+        };
+        menu.classList.add("is-closing");
+        menu.addEventListener("animationend", function handler(event) {
+          if (event.animationName !== "drawer-out") return;
+          menu.removeEventListener("animationend", handler);
+          finish();
+        });
+        setTimeout(finish, 450);   // запасний варіант
+      };
+
       document.querySelectorAll("[data-open-menu]").forEach(function (button) {
         button.addEventListener("click", function () { menu.showModal(); });
       });
       menu.addEventListener("click", function (event) {
-        if (event.target === menu || event.target.closest("[data-close-menu]")) menu.close();
+        if (event.target === menu || event.target.closest("[data-close-menu]")) closeMenu();
       });
-    })();
+      menu.addEventListener("cancel", function (event) {   // клавіша Esc
+        event.preventDefault();
+        closeMenu();
+      });
+    }
 
-    // Позначає крок заняття пройденим (смужка кроків угорі).
+    // ---------- Смужка кроків ----------
     window.markStepDone = function (index) {
       var steps = document.querySelectorAll(".steps li");
       if (!steps.length || isNaN(index) || !steps[index]) return;
-      steps[index].classList.add("is-done");
+      steps[index].classList.add("is-done", "just-done");
       steps[index].classList.remove("is-current");
     };
     // Викликається після відповіді на вправу з варіантами.
@@ -51,6 +79,80 @@
       var index = parseInt(event.detail.xhr.getResponseHeader("X-Step-Index"), 10);
       window.markStepDone(index);
     };
+
+    // ---------- Початок заняття ----------
+    var startUrl = "{% url 'lessons:session_start' %}";
+    document.addEventListener("submit", function (event) {
+      var form = event.target;
+      if (form.getAttribute("action") !== startUrl) return;
+      var button = form.querySelector("button[type=submit]");
+      if (button && animationsOn()) {
+        button.classList.add("is-starting");
+        document.getElementById("main").classList.add("is-leaving");
+      }
+      if (button) setTimeout(function () { button.disabled = true; }, 0);   // без подвійного натискання
+    });
+    window.addEventListener("pageshow", function (event) {   // повернення кнопкою «Назад»
+      if (!event.persisted) return;
+      document.getElementById("main").classList.remove("is-leaving");
+      document.querySelectorAll(".is-starting").forEach(function (b) {
+        b.classList.remove("is-starting");
+        b.disabled = false;
+      });
+    });
+
+    // ---------- Звук правильної відповіді ----------
+    var audioCtx = null, lastPlayed = 0;
+    function soundOn() { return document.body.dataset.sound === "1"; }
+    function getContext() {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!audioCtx) audioCtx = new AC();
+      return audioCtx;
+    }
+    // Браузери (особливо iOS) вмикають звук лише після дотику, тому «будимо» його заздалегідь.
+    document.addEventListener("pointerdown", function () {
+      if (!soundOn()) return;
+      var ctx = getContext();
+      if (ctx && ctx.state === "suspended") ctx.resume();
+    });
+
+    window.playSuccess = function () {
+      if (!soundOn()) return;
+      var now = Date.now();
+      if (now - lastPlayed < 600) return;
+      lastPlayed = now;
+      try {
+        var ctx = getContext();
+        if (!ctx) return;
+        if (ctx.state === "suspended") ctx.resume();
+        var start = ctx.currentTime;
+        // Три ноти вгору (Мі, Ля, Мі наступної октави): короткий «дзінь»
+        [[659.25, 0], [880.0, 0.09], [1318.5, 0.18]].forEach(function (note) {
+          var osc = ctx.createOscillator();
+          var gain = ctx.createGain();
+          var t = start + note[1];
+          osc.type = "sine";
+          osc.frequency.value = note[0];
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.exponentialRampToValueAtTime(0.15, t + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.4);
+        });
+      } catch (error) { /* без звуку краще, ніж помилка */ }
+    };
+
+    // Правильна відповідь це блок .fb-ok у #feedback (працює для всіх типів вправ).
+    var feedback = document.getElementById("feedback");
+    if (feedback) {
+      new MutationObserver(function () {
+        if (feedback.querySelector(".fb-ok")) window.playSuccess();
+      }).observe(feedback, { childList: true });
+    }
+  })();
   </script>
 <footer style="text-align:center; padding:1rem;">
   <a href="{% url 'privacy' %}">Політика конфіденційності</a>

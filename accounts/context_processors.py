@@ -9,6 +9,7 @@ def site(request):
     return {
         "active_child": child,
         "reduce_motion": bool(child and child.reduce_motion),
+        "sound_on": bool(child and child.sound_on),
         "google_enabled": settings.GOOGLE_LOGIN_ENABLED,
         "debug": settings.DEBUG,
     }

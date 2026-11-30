@@ -418,3 +418,78 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
 @media (max-width: 46rem) {
   .show-row { grid-template-columns: 1fr; gap: .75rem; }
 }
+
+
+/* ===================== Фон і анімації ===================== */
+
+/* Дуже світлий градієнт білий → блакитний, який повільно «дрейфує» */
+html { min-height: 100%; }
+body {
+  min-height: 100dvh;
+  background: linear-gradient(135deg, #FFFFFF 0%, #DCEEF8 30%, #B9DAEE 60%, #EAF4FB 100%);
+  background-size: 300% 300%;
+  animation: sky-drift 30s ease-in-out infinite;
+}
+@keyframes sky-drift {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* Кнопки: легкий підйом при наведенні й «натискання» */
+.btn, .menu-button, .chip, .close, .option, .scale-step, .match-card {
+  transition: transform .15s ease, box-shadow .15s ease,
+              background-color .15s, border-color .15s, color .15s;
+}
+.btn:disabled { cursor: default; }
+
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.reduce-motion) :is(.btn, .menu-button, .chip, .option, .scale-step, .match-card):hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(37, 109, 133, .18);
+  }
+  body:not(.reduce-motion) :is(.btn, .menu-button, .chip, .close, .option, .scale-step, .match-card):active:not(:disabled) {
+    transform: translateY(1px) scale(.98);
+    box-shadow: none;
+  }
+}
+
+/* Поява сторінки та відповіді */
+@keyframes rise-in { from { opacity: 0; transform: translateY(10px); } }
+.page > * { animation: rise-in .4s ease-out backwards; }
+.fb { animation: rise-in .35s ease-out backwards; }
+.fb-ok { animation: rise-in .35s ease-out backwards, glow-ok 1.2s ease-out; }
+@keyframes glow-ok {
+  from { box-shadow: 0 0 0 0 rgba(31, 90, 60, .35); }
+  to   { box-shadow: 0 0 0 14px rgba(31, 90, 60, 0); }
+}
+
+/* Обрана відповідь і знайдена пара «пружинять» */
+@keyframes pop { 40% { transform: scale(1.03); } }
+.option.is-chosen, .scale-step.is-chosen, .match-card.is-matched { animation: pop .3s ease-out; }
+
+/* Крок заняття завершено */
+@keyframes step-pop { 40% { transform: scaleY(1.6); } }
+.steps li.just-done { animation: step-pop .5s ease-out; }
+
+/* Початок заняття */
+.btn.is-starting { animation: start-pulse .8s ease-in-out infinite; }
+@keyframes start-pulse { 50% { transform: scale(1.03); } }
+main.is-leaving { opacity: 0; transform: translateY(-8px); transition: opacity .3s ease, transform .3s ease; }
+
+/* Меню: виїжджає зліва направо, ховається назад */
+.drawer[open] { animation: drawer-in .3s cubic-bezier(.22, .8, .3, 1); }
+.drawer[open]::backdrop { animation: fade-in .3s ease-out; }
+.drawer[open].is-closing { animation: drawer-out .22s ease-in forwards; }
+.drawer[open].is-closing::backdrop { animation: fade-out .22s ease-in forwards; }
+@keyframes drawer-out { to { transform: translateX(-100%); } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+
+/* «Менше анімації»: вимикає і фон, і меню (body та ::backdrop не охоплює правило з * вище) */
+body.reduce-motion, body.reduce-motion .drawer, body.reduce-motion .drawer::backdrop {
+  animation: none !important; transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  body, .drawer::backdrop { animation: none !important; }
+}
