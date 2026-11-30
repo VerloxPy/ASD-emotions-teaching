@@ -500,3 +500,12 @@ def show_result(request, id):
         **_next_context(plan, exercise),
     })
     return _with_step_header(response, plan, exercise.id)
+
+
+@login_required
+def centers_map(request):
+    """Мапа центрів для дітей з аутизмом. Пошук виконується в браузері через Google Places."""
+    return render(request, "lessons/map.html", {
+        "maps_key": settings.GOOGLE_MAPS_API_KEY,
+        "map_id": settings.GOOGLE_MAPS_MAP_ID,
+    })

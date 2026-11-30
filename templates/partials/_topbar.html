@@ -37,6 +37,7 @@
       <a href="{% url 'lessons:home' %}" {% if current == 'lessons:home' %}aria-current="page"{% endif %}>Головна</a>
       <a href="{% url 'lessons:stats' %}" {% if current == 'lessons:stats' %}aria-current="page"{% endif %}>Статистика успіхів</a>
       <a href="{% url 'lessons:level_list' %}" {% if current == 'lessons:level_list' %}aria-current="page"{% endif %}>Усі вправи</a>
+      <a href="{% url 'lessons:centers_map' %}" {% if current == 'lessons:centers_map' %}aria-current="page"{% endif %}>Центри поруч</a>
       <a href="{% url 'accounts:settings' %}" {% if current == 'accounts:settings' %}aria-current="page"{% endif %}>Налаштування</a>
       <a href="{% url 'accounts:child_select' %}" {% if current == 'accounts:child_select' %}aria-current="page"{% endif %}>Змінити дитину</a>
     {% endwith %}

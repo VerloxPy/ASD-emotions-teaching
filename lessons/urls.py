@@ -19,4 +19,5 @@ urlpatterns = [
     path("exercise/<int:id>/novel-result/", views.novel_result, name="novel_result"),
     path("exercise/<int:id>/reading-result/", views.reading_result, name="reading_result"),
     path("exercise/<int:id>/show-result/", views.show_result, name="show_result"),
+    path("map/", views.centers_map, name="centers_map"),
 ]

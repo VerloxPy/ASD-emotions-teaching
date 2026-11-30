@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+{% block title %}Центри поруч{% endblock %}
+{% block content %}
+<h1>Центри поруч</h1>
+<p class="lead">Центри й заклади, де займаються з дітьми з аутизмом. Ця сторінка для дорослих.</p>
+
+{% if maps_key %}
+<section class="sheet">
+  <div class="map-actions">
+    <button class="btn" type="button" id="btn-locate" disabled>Знайти поруч зі мною</button>
+    <form class="map-city" id="city-form">
+      <div class="field">
+        <label for="city">Або вкажіть місто</label>
+        <input type="text" id="city" name="city" placeholder="Наприклад: Біла Церква" autocomplete="off">
+      </div>
+      <button class="btn btn-quiet" type="submit" id="btn-city" disabled>Шукати</button>
+    </form>
+  </div>
+
+  <p class="help" id="map-status" aria-live="polite">Завантажуємо мапу…</p>
+  <div id="map" class="map-canvas" role="region" aria-label="Мапа центрів"></div>
+
+  <ul class="rows" id="center-list"></ul>
+
+  <p class="help">Результати надає Google і ми їх не перевіряємо. Перед візитом зателефонуйте й уточніть, чи центр працює з дітьми з аутизмом. Місце, яке ви дозволили визначити, використовується лише для пошуку й не зберігається на нашому сайті.</p>
+</section>
+
+<script>
+(function () {
+  var QUERIES = ["центр для дітей з аутизмом", "корекційний центр аутизм діти"];
+  var FIELDS = ["id", "displayName", "location", "formattedAddress", "nationalPhoneNumber", "websiteURI", "rating", "userRatingCount"];
+
+  var map, info, Place, Marker, Bounds;
+  var markers = [];
+
+  var statusEl = document.getElementById("map-status");
+  var listEl = document.getElementById("center-list");
+  var locateBtn = document.getElementById("btn-locate");
+  var cityBtn = document.getElementById("btn-city");
+  var cityInput = document.getElementById("city");
+
+  function say(text) { statusEl.textContent = text; }
+
+  function el(tag, text, className) {
+    var node = document.createElement(tag);
+    if (text) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  }
+
+  function link(text, href) {
+    var a = el("a", text);
+    a.href = href;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    return a;
+  }
+
+  // Картка в інформаційному вікні. Текст вставляємо через textContent, не через HTML.
+  function card(place) {
+    var box = el("div", null, "map-card");
+    box.appendChild(el("strong", place.displayName || "Без назви"));
+    if (place.formattedAddress) box.appendChild(el("p", place.formattedAddress));
+    if (place.nationalPhoneNumber) {
+      var p = el("p");
+      var tel = el("a", place.nationalPhoneNumber);
+      tel.href = "tel:" + place.nationalPhoneNumber.replace(/[^\d+]/g, "");
+      p.appendChild(tel);
+      box.appendChild(p);
+    }
+    if (place.rating) {
+      box.appendChild(el("p", "Рейтинг: " + place.rating + (place.userRatingCount ? " (відгуків: " + place.userRatingCount + ")" : "")));
+    }
+    var links = el("p");
+    if (place.websiteURI && /^https?:\/\//i.test(place.websiteURI)) {
+      links.appendChild(link("Сайт", place.websiteURI));
+      links.appendChild(document.createTextNode(" · "));
+    }
+    var dest = place.location.lat() + "," + place.location.lng();
+    links.appendChild(link("Прокласти маршрут",
+      "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(dest) +
+      "&destination_place_id=" + encodeURIComponent(place.id)));
+    box.appendChild(links);
+    return box;
+  }
+
+  function openPlace(place, marker) {
+    info.setContent(card(place));
+    info.open({ map: map, anchor: marker });
+    map.panTo(place.location);
+  }
+
+  function clearResults() {
+    markers.forEach(function (m) { m.map = null; });
+    markers = [];
+    listEl.innerHTML = "";
+    info.close();
+  }
+
+  function show(places) {
+    clearResults();
+    if (!places.length) {
+      say("Нічого не знайдено. Спробуйте вказати інше місто або ширший пошук.");
+      return;
+    }
+    var bounds = new Bounds();
+    places.forEach(function (place) {
+      var marker = new Marker({ map: map, position: place.location, title: place.displayName });
+      marker.addListener("gmp-click", function () { openPlace(place, marker); });
+      markers.push(marker);
+      bounds.extend(place.location);
+
+      var li = el("li");
+      var row = el("div", null, "row-main");
+      var btn = el("button", place.displayName || "Без назви", "btn btn-quiet");
+      btn.type = "button";
+      btn.addEventListener("click", function () {
+        document.getElementById("map").scrollIntoView({ block: "center" });
+        openPlace(place, marker);
+      });
+      row.appendChild(btn);
+      li.appendChild(row);
+      if (place.formattedAddress) li.appendChild(el("p", place.formattedAddress, "row-sub"));
+      listEl.appendChild(li);
+    });
+    if (places.length === 1) {
+      map.setCenter(places[0].location);
+      map.setZoom(14);
+    } else {
+      map.fitBounds(bounds, 60);
+    }
+    say("Знайдено: " + places.length + ". Натисніть на маркер або на назву в списку.");
+  }
+
+  async function search(city, center) {
+    locateBtn.disabled = cityBtn.disabled = true;
+    say("Шукаємо…");
+    var found = {};
+    await Promise.all(QUERIES.map(async function (query) {
+      var request = {
+        textQuery: city ? query + " " + city : query,
+        fields: FIELDS,
+        language: "uk",
+        region: "ua",
+        maxResultCount: 20
+      };
+      if (center) request.locationBias = { center: center, radius: 20000 };
+      try {
+        var result = await Place.searchByText(request);
+        result.places.forEach(function (p) { if (p.location) found[p.id] = p; });
+      } catch (error) {
+        console.error(error);
+      }
+    }));
+    show(Object.keys(found).map(function (id) { return found[id]; }));
+    locateBtn.disabled = cityBtn.disabled = false;
+  }
+
+  locateBtn.addEventListener("click", function () {
+    if (!navigator.geolocation) {
+      say("Браузер не вміє визначати місце. Вкажіть місто нижче.");
+      return;
+    }
+    say("Визначаємо місце…");
+    navigator.geolocation.getCurrentPosition(
+      function (pos) {
+        var center = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        map.setCenter(center);
+        map.setZoom(12);
+        search(null, center);
+      },
+      function () { say("Не вдалося визначити місце. Можна вказати місто нижче."); },
+      { timeout: 10000 }
+    );
+  });
+
+  document.getElementById("city-form").addEventListener("submit", function (event) {
+    event.preventDefault();
+    var city = cityInput.value.trim();
+    if (!city) { say("Введіть назву міста."); return; }
+    search(city, null);
+  });
+
+  window.initMap = async function () {
+    try {
+      var maps = await google.maps.importLibrary("maps");
+      var places = await google.maps.importLibrary("places");
+      var markerLib = await google.maps.importLibrary("marker");
+      Place = places.Place;
+      Marker = markerLib.AdvancedMarkerElement;
+      Bounds = google.maps.LatLngBounds;
+      map = new maps.Map(document.getElementById("map"), {
+        center: { lat: 49.0, lng: 31.5 },
+        zoom: 6,
+        mapId: "{{ map_id }}",
+        mapTypeControl: false,
+        streetViewControl: false
+      });
+      info = new maps.InfoWindow();
+      locateBtn.disabled = cityBtn.disabled = false;
+      say("Натисніть «Знайти поруч зі мною» або вкажіть місто.");
+    } catch (error) {
+      console.error(error);
+      say("Не вдалося завантажити мапу. Оновіть сторінку.");
+    }
+  };
+})();
+</script>
+<script async src="https://maps.googleapis.com/maps/api/js?key={{ maps_key }}&loading=async&callback=initMap&language=uk&region=UA&v=weekly"></script>
+{% else %}
+  <section class="sheet">
+    <p class="notice">Мапу ще не налаштовано: у змінних середовища немає GOOGLE_MAPS_API_KEY.</p>
+  </section>
+{% endif %}
+{% endblock %}
