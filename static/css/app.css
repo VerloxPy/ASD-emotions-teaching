@@ -436,7 +436,7 @@ body {
   100% { background-position: 0% 50%; }
 }
 
-/* Кнопки: легкий підйом при наведенні й «натискання» */
+/* Кнопки: легкий підйом при наведенні й «натиска ння» */
 .btn, .menu-button, .chip, .close, .option, .scale-step, .match-card {
   transition: transform .15s ease, box-shadow .15s ease,
               background-color .15s, border-color .15s, color .15s;
