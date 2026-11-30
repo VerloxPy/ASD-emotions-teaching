@@ -3,24 +3,35 @@
 {% block title %}Покажи емоцію{% endblock %}
 {% block topbar %}{% include "partials/_lessonbar.html" %}{% endblock %}
 {% block content %}
-<section class="sheet" id="show">
+<section class="sheet show-sheet" id="show">
   <h1 class="question">{{ exercise.prompt }}</h1>
 
-  <div class="show-target">
-    {% if exercise.image %}
-      <img class="show-image" src="{{ exercise.image.url }}" alt="Приклад емоції">
-    {% endif %}
-    <p class="show-emoji" aria-hidden="true">{{ target_emoji }}</p>
+  <div class="show-row">
+    <figure class="show-media">
+      {% if exercise.image %}
+        <img src="{{ exercise.image.url }}" alt="Приклад емоції">
+      {% else %}
+        <div class="show-off">Приклад</div>
+      {% endif %}
+    </figure>
+    <div class="show-side">
+      <p class="show-emoji" aria-hidden="true">{{ target_emoji }}</p>
+      <p class="show-caption"><small>Потрібна емоція</small><strong>{{ target_name }}</strong></p>
+    </div>
   </div>
 
-  <div class="show-cam" id="cam-wrap" hidden>
-    <video id="webcam" autoplay muted playsinline></video>
-  </div>
-
-  <div class="show-mirror" id="mirror" hidden>
-    <p class="show-emoji" id="mirror-emoji" aria-hidden="true">🙂</p>
-    <p class="help" id="mirror-label" aria-live="polite">Твій смайлик</p>
-    <span class="show-track" aria-hidden="true"><span class="show-bar" id="bar"></span></span>
+  <div class="show-row">
+    <figure class="show-media">
+      <div class="show-off">Камера вимкнена</div>
+      <video id="webcam" autoplay muted playsinline></video>
+    </figure>
+    <div class="show-side">
+      <p class="show-emoji" id="mirror-emoji" aria-hidden="true">🙂</p>
+      <div class="show-text">
+        <p class="show-caption"><small>Ти показуєш</small><strong id="mirror-label" aria-live="polite">—</strong></p>
+        <span class="show-track" aria-hidden="true"><span class="show-bar" id="bar"></span></span>
+      </div>
+    </div>
   </div>
 
   <p class="lead" id="status">Натисни кнопку, і камера покаже, яку емоцію ти зображаєш. Відео нікуди не надсилається.</p>
@@ -46,8 +57,6 @@
   var MODELS = "{% static 'models' %}";
 
   var video = document.getElementById("webcam");
-  var camWrap = document.getElementById("cam-wrap");
-  var mirror = document.getElementById("mirror");
   var mirrorEmoji = document.getElementById("mirror-emoji");
   var mirrorLabel = document.getElementById("mirror-label");
   var bar = document.getElementById("bar");
@@ -113,13 +122,14 @@
     if (!result) {
       recent = [];
       mirrorEmoji.textContent = "🙂";
-      mirrorLabel.textContent = "Обличчя не видно. Стань трохи ближче до камери.";
+      mirrorLabel.textContent = "Обличчя не видно";
+      say("Стань трохи ближче до камери.");
       held = Math.max(0, held - dt);
     } else {
       var avg = smooth(result.expressions);
       var top = KEYS.reduce(function (a, b) { return avg[a] >= avg[b] ? a : b; });
       mirrorEmoji.textContent = MAP[top].emoji;
-      mirrorLabel.textContent = "Схоже на: " + MAP[top].name;
+      mirrorLabel.textContent = MAP[top].name;
       if (top === TARGET && avg[top] >= THRESHOLD) {
         held += dt;
         say("Так, тримай!");

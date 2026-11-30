@@ -265,6 +265,7 @@ def exercise_detail(request, id):
     if exercise.type == Exercise.Type.SHOW_EMOTION:
         target = exercise.data.get("target", "happy")
         context["target_key"] = target
+        context["target_name"] = SHOW_EMOTIONS.get(target, {}).get("name", "")
         context["target_emoji"] = SHOW_EMOTIONS.get(target, {}).get("emoji", "🙂")
         context["show_map"] = SHOW_EMOTIONS
     return render(request, template, context)
