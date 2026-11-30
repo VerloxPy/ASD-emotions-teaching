@@ -1,0 +1,126 @@
+[
+{ "model": "lessons.exercise", "pk": 17, "fields": {
+  "level": 1, "emotion": 2, "type": "situation", "order": 50,
+  "prompt": "Що відчуває Оля?",
+  "data": {
+    "situation": "Улюблена іграшка Олі зламалась, і вона не може її полагодити.",
+    "options": ["сум", "радість", "злість"],
+    "correct": "сум",
+    "explanation": "Коли ламається те, що нам дороге, ми відчуваємо сум. Хочеться, щоб поруч був хтось, хто пожаліє."
+  }, "image": "", "audio": "" }
+},
+{ "model": "lessons.exercise", "pk": 18, "fields": {
+  "level": 3, "emotion": 6, "type": "situation", "order": 50,
+  "prompt": "Що відчуває Данило?",
+  "data": {
+    "situation": "Данило прокинувся вночі. У кімнаті темно, а за стіною чути дивні звуки.",
+    "options": ["страх", "радість", "спокій"],
+    "correct": "страх",
+    "explanation": "У темряві та через незрозумілі звуки багатьом стає страшно. Це нормально, і можна покликати дорослого."
+  }, "image": "", "audio": "" }
+},
+{ "model": "lessons.exercise", "pk": 19, "fields": {
+  "level": 3, "emotion": 8, "type": "situation", "order": 51,
+  "prompt": "Що відчуває Маша?",
+  "data": {
+    "situation": "Маша вперше сама зав'язала шнурівки, і мама її похвалила.",
+    "options": ["гордість", "сум", "злість"],
+    "correct": "гордість",
+    "explanation": "Коли в нас щось вийшло саме, ми пишаємося собою. Це приємне тепле відчуття."
+  }, "image": "", "audio": "" }
+},
+
+{ "model": "lessons.exercise", "pk": 20, "fields": {
+  "level": 1, "emotion": 1, "type": "scale", "order": 60,
+  "prompt": "Наскільки сильна ця емоція?",
+  "data": {
+    "situation": "Тобі подарували іграшку, про яку ти давно мріяв.",
+    "labels": ["зовсім ні", "трохи", "помірно", "сильно", "дуже сильно"],
+    "correct": [4, 5],
+    "explanation": "Коли здійснюється давня мрія, радість зазвичай дуже сильна."
+  }, "image": "", "audio": "" }
+},
+{ "model": "lessons.exercise", "pk": 21, "fields": {
+  "level": 1, "emotion": 3, "type": "scale", "order": 61,
+  "prompt": "Наскільки сильна ця емоція?",
+  "data": {
+    "situation": "Хтось навмисно зламав будиночок, який ти будував з кубиків.",
+    "labels": ["зовсім ні", "трохи", "помірно", "сильно", "дуже сильно"],
+    "correct": [4, 5],
+    "explanation": "Коли так вчинили навмисно, злість зазвичай сильна. Важливо не бити, а сказати словами, що тобі неприємно."
+  }, "image": "", "audio": "" }
+},
+{ "model": "lessons.exercise", "pk": 22, "fields": {
+  "level": 3, "emotion": 6, "type": "scale", "order": 60,
+  "prompt": "Наскільки сильний цей страх?",
+  "data": {
+    "situation": "Ти почув тихий шурхіт за вікном, а вдома є мама.",
+    "labels": ["зовсім ні", "трохи", "помірно", "сильно", "дуже сильно"],
+    "correct": [2, 3],
+    "explanation": "Тихий звук і дорослий поруч зазвичай дають лише невеликий або помірний страх."
+  }, "image": "", "audio": "" }
+},
+
+{ "model": "lessons.exercise", "pk": 23, "fields": {
+  "level": 1, "emotion": 2, "type": "read_aloud", "order": 70,
+  "prompt": "Прочитай разом з диктором: сумно",
+  "data": {}, "image": "", "audio": "" }
+},
+{ "model": "lessons.exercise", "pk": 24, "fields": {
+  "level": 1, "emotion": 3, "type": "read_aloud", "order": 71,
+  "prompt": "Прочитай разом з диктором: сердито",
+  "data": {}, "image": "", "audio": "" }
+},
+{ "model": "lessons.exercise", "pk": 25, "fields": {
+  "level": 2, "emotion": 5, "type": "read_aloud", "order": 70,
+  "prompt": "Прочитай разом з диктором: здивовано",
+  "data": {}, "image": "", "audio": "" }
+},
+
+{ "model": "lessons.readingline", "pk": 3, "fields": {
+  "exercise": 23, "order": 1, "emotion": 2,
+  "text": "Мені так шкода, що моя іграшка зламалась.",
+  "delivery": "говоримо тихо й повільно, голос трохи опускається вниз",
+  "audio": "", "image": "" } },
+{ "model": "lessons.readingline", "pk": 4, "fields": {
+  "exercise": 23, "order": 2, "emotion": 2,
+  "text": "Мені сумно, коли друг іде додому.",
+  "delivery": "говоримо тихо й повільно, голос трохи опускається вниз",
+  "audio": "", "image": "" } },
+{ "model": "lessons.readingline", "pk": 5, "fields": {
+  "exercise": 24, "order": 1, "emotion": 3,
+  "text": "Мені це не подобається! Не чіпай мої кубики!",
+  "delivery": "говоримо голосно й різко, але не кричимо",
+  "audio": "", "image": "" } },
+{ "model": "lessons.readingline", "pk": 6, "fields": {
+  "exercise": 24, "order": 2, "emotion": 3,
+  "text": "Я злий, бо це було несправедливо.",
+  "delivery": "говоримо твердо, слова вимовляємо чітко",
+  "audio": "", "image": "" } },
+{ "model": "lessons.readingline", "pk": 7, "fields": {
+  "exercise": 25, "order": 1, "emotion": 5,
+  "text": "Ого! Я зовсім цього не чекав!",
+  "delivery": "говоримо жваво, голос різко йде вгору на «Ого»",
+  "audio": "", "image": "" } },
+{ "model": "lessons.readingline", "pk": 8, "fields": {
+  "exercise": 25, "order": 2, "emotion": 5,
+  "text": "Це що, подарунок для мене? Нічого собі!",
+  "delivery": "говоримо із широко розплющеними очима, голос піднятий",
+  "audio": "", "image": "" } },
+
+{ "model": "lessons.exercise", "pk": 26, "fields": {
+  "level": 1, "emotion": 1, "type": "show", "order": 80,
+  "prompt": "радість",
+  "data": {"target_emotion": "happy"}, "image": "", "audio": "" }
+},
+{ "model": "lessons.exercise", "pk": 27, "fields": {
+  "level": 1, "emotion": 2, "type": "show", "order": 81,
+  "prompt": "сум",
+  "data": {"target_emotion": "sad"}, "image": "", "audio": "" }
+},
+{ "model": "lessons.exercise", "pk": 28, "fields": {
+  "level": 2, "emotion": 5, "type": "show", "order": 80,
+  "prompt": "здивування",
+  "data": {"target_emotion": "surprised"}, "image": "", "audio": "" }
+}
+]
