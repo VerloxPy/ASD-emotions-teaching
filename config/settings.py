@@ -191,3 +191,13 @@ if GOOGLE_LOGIN_ENABLED:
 SOCIALACCOUNT_PROVIDERS = {"google": _google}
 SOCIALACCOUNT_EMAIL_AUTHENTICATION_AUTO_CONNECT = True
 X_FRAME_OPTIONS = "SAMEORIGIN"
+
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "loggers": {
+        "django.request": {"handlers": ["console"], "level": "ERROR", "propagate": False},
+    },
+}
