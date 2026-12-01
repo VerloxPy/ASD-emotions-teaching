@@ -493,3 +493,17 @@ body.reduce-motion, body.reduce-motion .drawer, body.reduce-motion .drawer::back
 @media (prefers-reduced-motion: reduce) {
   body, .drawer::backdrop { animation: none !important; }
 }
+
+/* ---------- мапа центрів ---------- */
+.map-actions { display: grid; gap: 1rem; margin-bottom: 1rem; }
+.map-city { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem; }
+.map-city .field { flex: 1 1 14rem; }
+.map-canvas {
+  width: 100%; height: 26rem; margin: 1rem 0;
+  border: 2px solid var(--line); border-radius: var(--radius); overflow: hidden;
+  background: var(--lagoon-wash);
+}
+.map-card { color: #1E2B37; max-width: 16rem; line-height: 1.4; }
+.map-card p { margin: .25rem 0 0; }
+.btn:disabled { opacity: .55; cursor: default; }
+@media (max-width: 36rem) { .map-canvas { height: 18rem; } }

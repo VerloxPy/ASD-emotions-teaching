@@ -44,7 +44,6 @@ WEEKDAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд"]
 
 def _load_history(child):
     exercises = Exercise.objects.filter(type__in=SUPPORTED_TYPES).select_related("level")
-    # Вправу на читання без жодного речення в заняття не беремо.
     with_lines = set(ReadingLine.objects.values_list("exercise_id", flat=True))
     infos = [
         ExerciseInfo(e.id, e.level.order, e.order, e.emotion_id)
