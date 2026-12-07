@@ -9,7 +9,6 @@ from .utils import CHILD_SESSION_KEY, child_required
 
 @login_required
 def child_select(request):
-    """Хто сьогодні навчається?"""
     children = request.user.children.order_by("id")
     if request.method == "POST":
         try:
@@ -49,7 +48,6 @@ def child_edit(request, id):
 @login_required
 @child_required
 def settings_page(request):
-    """Налаштування сайту для обраної дитини."""
     form = ComfortForm(request.POST or None, instance=request.child)
     if request.method == "POST" and form.is_valid():
         form.save()

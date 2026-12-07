@@ -5,7 +5,6 @@ from .models import AVATAR_EMOJI, ChildProfile
 
 
 class ChildProfileForm(forms.ModelForm):
-    """Ім'я, аватар і рік народження. Комфорт налаштовується на окремій сторінці."""
 
     class Meta:
         model = ChildProfile
@@ -44,7 +43,7 @@ class ChildProfileForm(forms.ModelForm):
 
 
 class ComfortForm(forms.ModelForm):
-    """Налаштування для обраної дитини: комфорт і читання."""
+
 
     class Meta:
         model = ChildProfile

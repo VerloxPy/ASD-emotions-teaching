@@ -32,7 +32,7 @@ DATA_HELP = """
 
 
 class ReadingLineInline(admin.StackedInline):
-    """Речення для вправи типу «Виразне читання» (для інших типів не потрібні)."""
+
     model = ReadingLine
     extra = 1
     fields = ("order", "text", "audio", "emotion", "delivery", "image")

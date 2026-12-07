@@ -4,7 +4,7 @@ from .utils import get_active_child
 
 
 def site(request):
-    """Спільні змінні для всіх шаблонів."""
+
     child = get_active_child(request)
     return {
         "active_child": child,

@@ -1,20 +1,4 @@
-"""Автоматичний добір вправ для дитини.
 
-Модуль навмисно не залежить від Django: він приймає прості дані (вправи й
-спроби) і повертає список id вправ. Тому його легко тестувати й змінювати.
-
-Як це працює
-------------
-1. Рівні відкриваються поступово: доступні всі рівні, у яких дитина вже
-   спробувала кожну вправу, плюс перший рівень, де ще є нові вправи.
-2. Початківець (менше BEGINNER_ATTEMPTS спроб): спокійний старт, нові вправи
-   по порядку, без повторень.
-3. Досвідчена дитина: частина заняття це повторення вправ, які даються
-   важче (за останніми спробами та за емоцією) або давно не повторювалися,
-   решта це нові вправи. Вправу, яку дитина щойно робила, одразу не повторюємо.
-4. Усередині заняття вправи йдуть у порядку програми: спочатку знайоме
-   (повторення з попередніх рівнів), потім нове.
-"""
 from __future__ import annotations
 
 import random
@@ -47,7 +31,6 @@ class AttemptInfo:
 
 
 def _weighted_accuracy(attempts: Sequence[AttemptInfo], window: int) -> Optional[float]:
-    """Частка вдалих спроб серед останніх; свіжіші спроби важать більше."""
     recent = sorted(attempts, key=lambda a: a.created_at)[-window:]
     if not recent:
         return None
@@ -62,7 +45,6 @@ def _curriculum_key(exercise: ExerciseInfo):
 
 def _unlocked(ordered: Sequence[ExerciseInfo],
               by_exercise: Dict[int, List[AttemptInfo]]) -> List[ExerciseInfo]:
-    """Вправи доступних рівнів (див. пункт 1 у описі модуля)."""
     levels: List[List[ExerciseInfo]] = []
     for exercise in ordered:
         if not levels or levels[-1][0].level_order != exercise.level_order:
@@ -73,7 +55,7 @@ def _unlocked(ordered: Sequence[ExerciseInfo],
     for items in levels:
         result.extend(items)
         if any(e.id not in by_exercise for e in items):
-            break  # далі рівні поки закриті
+            break
     return result
 
 
@@ -94,7 +76,7 @@ def _emotion_accuracy(exercises: Sequence[ExerciseInfo],
 
 def emotion_mastery(exercises: Sequence[ExerciseInfo],
                     attempts: Sequence[AttemptInfo]) -> Dict[int, int]:
-    """Рівень знайомства з емоцією: 0 (не пробували) ... 3 (добре знаємо)."""
+
     emotion_of = {e.id: e.emotion_id for e in exercises if e.emotion_id is not None}
     groups: Dict[int, List[AttemptInfo]] = {}
     for attempt in attempts:
@@ -117,7 +99,6 @@ def pick_exercises(exercises: Sequence[ExerciseInfo],
                    n: int,
                    now: datetime,
                    rng: Optional[random.Random] = None) -> List[int]:
-    """Повертає до n id вправ для нового заняття."""
     rng = rng or random.Random()
     ordered = sorted(exercises, key=_curriculum_key)
     if not ordered or n <= 0:
@@ -140,8 +121,8 @@ def pick_exercises(exercises: Sequence[ExerciseInfo],
 
     emotion_accuracy = _emotion_accuracy(ordered, by_exercise)
     new: List[ExerciseInfo] = []
-    ready = []     # (оцінка, вправа): можна повторювати
-    cooling = []   # щойно робили: у крайньому разі наприкінці
+    ready = []
+    cooling = []
     for exercise in candidates:
         history = by_exercise.get(exercise.id)
         if not history:
@@ -170,7 +151,7 @@ def pick_exercises(exercises: Sequence[ExerciseInfo],
             break
         chosen.append(exercise)
 
-    for _, exercise in ready + cooling:   # якщо нових замало, добираємо повторенням
+    for _, exercise in ready + cooling:
         if len(chosen) >= n:
             break
         if exercise not in chosen:
@@ -182,7 +163,6 @@ def pick_exercises(exercises: Sequence[ExerciseInfo],
 def weak_exercises(exercises: Sequence[ExerciseInfo],
                    attempts: Sequence[AttemptInfo],
                    limit: int = 3) -> List[int]:
-    """id вправ, які варто повторити: щонайменше 2 спроби й точність нижче 60%."""
     known = {e.id for e in exercises}
     by_exercise: Dict[int, List[AttemptInfo]] = {}
     for attempt in attempts:

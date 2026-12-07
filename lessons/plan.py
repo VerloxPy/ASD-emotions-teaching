@@ -1,4 +1,4 @@
-"""Заняття (сеанс): послідовність вправ, що зберігається в сесії користувача."""
+
 from __future__ import annotations
 
 from django.utils import timezone
@@ -16,7 +16,6 @@ def start(request, child, exercise_ids):
 
 
 def get(request, child):
-    """Активне заняття цієї дитини або None."""
     plan = request.session.get(SESSION_KEY)
     if not plan or plan.get("child_id") != child.id:
         return None
@@ -50,7 +49,7 @@ def step_index(plan, exercise_id):
 
 
 def progress(plan, current_id):
-    """Дані для смужки кроків або None, якщо вправа не входить до заняття."""
+
     index = step_index(plan, current_id)
     if index is None:
         return None

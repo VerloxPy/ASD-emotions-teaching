@@ -413,7 +413,6 @@ def phrase_answer(request, id):
 @child_required
 @require_POST
 def scale_answer(request, id):
-    """«Шкала сили емоції»: дитина обирає значення від 1 до кількості підписів."""
     exercise = get_object_or_404(Exercise, id=id, type=Exercise.Type.SCALE)
     labels = exercise.data.get("labels", [])
     index = _choice_index(request, len(labels))
@@ -441,7 +440,7 @@ def scale_answer(request, id):
 @child_required
 @require_POST
 def match_result(request, id):
-    """«Знайди пару»: пари перевіряються в браузері, на сервер надходять лише підсумки."""
+
     exercise = get_object_or_404(Exercise, id=id, type=Exercise.Type.MATCH)
     try:
         payload = json.loads(request.body)
@@ -475,7 +474,7 @@ def match_result(request, id):
 @child_required
 @require_POST
 def show_result(request, id):
-    """«Покажи емоцію»: розпізнавання відбувається в браузері, відео на сервер не йде."""
+
     exercise = get_object_or_404(Exercise, id=id, type=Exercise.Type.SHOW_EMOTION)
     try:
         payload = json.loads(request.body)
@@ -503,7 +502,6 @@ def show_result(request, id):
 
 @login_required
 def centers_map(request):
-    """Мапа центрів для дітей з аутизмом. Пошук виконується в браузері через Google Places."""
     return render(request, "lessons/map.html", {
         "maps_key": settings.GOOGLE_MAPS_API_KEY,
         "map_id": settings.GOOGLE_MAPS_MAP_ID,

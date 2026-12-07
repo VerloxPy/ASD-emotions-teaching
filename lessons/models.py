@@ -69,7 +69,7 @@ class Exercise(models.Model):
 
 
 class ReadingLine(models.Model):
-    """Одне речення вправи «Вира зне читання»: диктор читає, дитина повторює."""
+
 
     exercise = models.ForeignKey(
         Exercise, on_delete=models.CASCADE, related_name="lines",
