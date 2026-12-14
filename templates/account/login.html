@@ -10,6 +10,10 @@
       {% csrf_token %}
       <button class="btn btn-big btn-wide" type="submit">Продовжити з Google</button>
     </form>
+
+  <input type="checkbox" id="chk1-label" />
+<label for="chk1-label">Запомнить мои предпочтения</label>
+
     <p class="help">Пароль не потрібен: достатньо акаунта Google.</p>
     <p class="or">або за поштою й паролем</p>
   {% elif debug %}

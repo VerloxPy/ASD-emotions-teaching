@@ -1,28 +1,80 @@
 {% extends "base.html" %}
 {% block content %}
 <section class="hello">
-  <p class="avatar-big" aria-hidden="true">{{ child.avatar_emoji }}</p>
-  <h1>Привіт, {{ child.nickname }}!</h1>
-  {% if resume_id %}
-    <p class="lead">Є заняття, яке ще не завершено. Можна продовжити з того місця, де зупинилися.</p>
-  {% else %}
-    <p class="lead">Заняття це {{ session_size }} коротких вправ. Зупинитися можна будь-коли.</p>
-  {% endif %}
-
-  <div class="actions">
+  <div class="hello-text">
+    <p class="stickers">
+      <span class="sticker">Вчимося емоцій</span>
+      <span class="sticker sticker-lilac">Без поспіху</span>
+    </p>
+    <h1>Привіт, {{ child.nickname }}!</h1>
     {% if resume_id %}
-      <a class="btn btn-big" href="{% url 'lessons:session_resume' %}">Продовжити заняття</a>
-      <form method="post" action="{% url 'lessons:session_start' %}">
-        {% csrf_token %}
-        <button class="btn btn-quiet btn-big" type="submit">Почати нове</button>
-      </form>
+      <p class="lead">Є заняття, яке ще не завершено. Можна продовжити з того місця, де зупинилися.</p>
     {% else %}
-      <form method="post" action="{% url 'lessons:session_start' %}">
-        {% csrf_token %}
-        <button class="btn btn-big" type="submit">Почати заняття</button>
-      </form>
+      <p class="lead">Заняття це {{ session_size }} коротких вправ. Зупинитися можна будь-коли.</p>
     {% endif %}
+
+    <div class="actions">
+      {% if resume_id %}
+        <a class="btn btn-big btn-go" href="{% url 'lessons:session_resume' %}">Продовжити заняття</a>
+        <form method="post" action="{% url 'lessons:session_start' %}">
+          {% csrf_token %}
+          <button class="btn btn-quiet btn-big" type="submit">Почати нове</button>
+        </form>
+      {% else %}
+        <form method="post" action="{% url 'lessons:session_start' %}">
+          {% csrf_token %}
+          <button class="btn btn-big btn-go" type="submit">Почати заняття</button>
+        </form>
+      {% endif %}
+    </div>
+
+    <dl class="hero-stats">
+      <div><dt>{{ session_size }}</dt><dd>вправ у занятті</dd></div>
+      {% if emotions %}<div><dt>{{ emotions|length }}</dt><dd>емоцій вивчаємо</dd></div>{% endif %}
+    </dl>
   </div>
+
+  <div class="hello-visual" aria-hidden="true">
+    <div class="blob"><span class="blob-avatar">{{ child.avatar_emoji }}</span></div>
+    <p class="note note-top"><small>Сьогодні на занятті</small><span class="hand">Яка це емоція?</span></p>
+    <p class="note note-bottom"><small>Крок за кроком</small><span class="hand">помилитися не страшно</span></p>
+  </div>
+</section>
+
+<section class="how" aria-labelledby="how-title">
+  <h2 id="how-title">Як проходить заняття</h2>
+  <ol class="how-list">
+    <li>
+      <strong>Дивимося й слухаємо</strong>
+      <span class="hand">Що відбувається</span>
+      <span class="text">Обличчя, історії та ситуації з життя.</span>
+    </li>
+    <li>
+      <strong>Обираємо відповідь</strong>
+      <span class="hand">Що допомагає</span>
+      <span class="text">Підказка завжди поруч, а помилка це нормально.</span>
+    </li>
+    <li>
+      <strong>Бачимо успіхи</strong>
+      <span class="hand">Що ми бачимо</span>
+      <span class="text">Кроки вгорі показують, скільки вже пройдено.</span>
+    </li>
+  </ol>
+</section>
+
+<section class="band" aria-label="Почати заняття">
+  <div>
+    <strong>Готові спробувати?</strong>
+    <span>{{ session_size }} коротких вправ, без поспіху.</span>
+  </div>
+  {% if resume_id %}
+    <a class="btn btn-light btn-go" href="{% url 'lessons:session_resume' %}">Продовжити</a>
+  {% else %}
+    <form method="post" action="{% url 'lessons:session_start' %}">
+      {% csrf_token %}
+      <button class="btn btn-light btn-go" type="submit">Почати заняття</button>
+    </form>
+  {% endif %}
 </section>
 
 {% if emotions %}
