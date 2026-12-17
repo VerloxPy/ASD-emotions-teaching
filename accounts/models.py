@@ -6,6 +6,7 @@ AVATAR_EMOJI = {"fox": "🦊", "cat": "🐱", "bear": "🐻"}
 
 
 class User(AbstractUser):
+    privacy_consent_at = models.DateTimeField(null=True, blank=True)
     pass
 
 

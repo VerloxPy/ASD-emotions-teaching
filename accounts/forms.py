@@ -58,3 +58,28 @@ class ComfortForm(forms.ModelForm):
             "sound_on": "Для майбутніх звукових ефектів. Озвучення у вправі на читання вмикається кнопкою «Послухати» і від цього налаштування не залежить.",
             "can_read": "Якщо вимкнено, у вправах на виразне читання текст не показується: дитина слухає й повторює. Дорослий бачить текст у розділі «Для дорослого».",
         }
+
+
+from django.urls import reverse
+from django.utils.html import format_html
+
+
+class ConsentSignupForm(forms.Form):
+
+
+    privacy_consent = forms.BooleanField(
+        required=True,
+        label="Я погоджуюсь на збір і обробку моїх персональних даних",
+        error_messages={"required": "Щоб створити акаунт, потрібна ваша згода."},
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["privacy_consent"].help_text = format_html(
+            'Докладніше в <a href="{}" target="_blank" rel="noopener">політиці конфіденційності</a>.',
+            reverse("privacy"),
+        )
+
+    def signup(self, request, user):
+        user.privacy_consent_at = timezone.now()
+        user.save(update_fields=["privacy_consent_at"])
